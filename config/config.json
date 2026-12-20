@@ -24,7 +24,7 @@
   },
   "jwt": {
     "secret": "reserveflow-p0-hs256-secret-please-change-in-production-2026",
-    "ttlSeconds": 28800,
+    "ttlSeconds": 86400,
     "issuer": "reserveflow"
   },
   "log": {

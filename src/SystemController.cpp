@@ -32,8 +32,9 @@ Json depJson(bool up, int latencyMs, const std::string& err) {
 
 }  // namespace
 
-SystemController::SystemController(DbPool& pool, RedisClient& redis, repo::UserRepo& userRepo)
-    : pool_(pool), redis_(redis), userRepo_(userRepo) {}
+SystemController::SystemController(DbPool& pool, RedisClient& redis, repo::UserRepo& userRepo,
+                                       repo::ReservationRepo& reservationRepo)
+    : pool_(pool), redis_(redis), userRepo_(userRepo), reservationRepo_(reservationRepo) {}
 
 Result<Json> SystemController::healthDeps(const httplib::Request& /*req*/) {
     // 两路探测互相独立：任一路失败只体现为自身的 status=down，不影响另一路，
@@ -191,6 +192,48 @@ Result<Json> SystemController::reviewUser(const httplib::Request& req, const Aut
     data["username"]    = after.data->username;
     data["status"]      = model::toStr(after.data->status);
     data["statusLabel"] = model::labelOf(after.data->status);
+    return Result<Json>::make(std::move(data));
+}
+
+// ============================================================================
+// P8 新增（只读）：GET /admin/stats/daily?days=7
+//   概览页「近 7 天新增预约趋势」用。返回 {days, items:[{date,count}]}。
+//   items 只含有数据的日期（升序）；缺失日期由前端补 0，SQL 里不做日历表。
+// ============================================================================
+Result<Json> SystemController::statsDaily(const httplib::Request& req, const AuthContext& ctx) {
+    if (ctx.role != model::Role::ADMIN) {
+        return Result<Json>::fail(kForbidden, "权限不足，需要管理员角色");
+    }
+
+    // days 非法（非数字/0/负数/超上限）一律**夹紧不报错**：
+    // 这是个纯展示接口，调用方只是想要个趋势图，为参数吵一架没有收益。
+    int days = detail::queryInt(req, "days", 7);
+    if (days < 1) {
+        days = 1;
+    }
+    if (days > 30) {
+        days = 30;
+    }
+
+    DbPool::Guard guard = pool_.acquire(3000);
+    if (!guard) {
+        return Result<Json>::fail(kDbError, "数据库访问失败：获取数据库连接超时");
+    }
+    auto r = reservationRepo_.countCreatedByDay(*guard, days);
+    if (!r.ok()) {
+        return Result<Json>::fail(r.code, r.msg);
+    }
+
+    Json items = Json::array();
+    for (const auto& d : r.data) {
+        Json it;
+        it["date"]  = d.date;
+        it["count"] = d.count;
+        items.push_back(std::move(it));
+    }
+    Json data;
+    data["days"]  = days;
+    data["items"] = std::move(items);
     return Result<Json>::make(std::move(data));
 }
 

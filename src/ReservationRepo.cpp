@@ -721,4 +721,40 @@ Result<std::vector<model::StatusLogEntry>> ReservationRepo::listTimeline(DbConn&
     }
 }
 
+// ============================================================================
+// P8：近 N 天新增预约趋势
+// ============================================================================
+Result<std::vector<ReservationRepo::DailyCount>> ReservationRepo::countCreatedByDay(DbConn& db,
+                                                                                    int days) {
+    if (days <= 0) {
+        return Result<std::vector<DailyCount>>::make({});
+    }
+    try {
+        // 按约定的 SQL 原样绑定 days：窗口 = created_at >= 今天 - days
+        // 即含今天共 **days+1 个自然日**；前端只渲染最近 days 天，多出来的最老一天会被忽略。
+        Stmt st(db,
+                "SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS d, COUNT(*) AS c "
+                "FROM `reservation` "
+                "WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY) "
+                "GROUP BY d ORDER BY d ASC");
+        st.bindI64(static_cast<int64_t>(days));
+        auto rs = st.query();
+        if (!rs.ok()) {
+            return Result<std::vector<DailyCount>>::fail(rs.code, rs.msg);
+        }
+        std::vector<DailyCount> out;
+        out.reserve(rs.data.size());
+        for (const auto& row : rs.data) {
+            DailyCount d;
+            d.date  = cellStr(row, 0);
+            d.count = cellI64(row, 1);
+            out.push_back(std::move(d));
+        }
+        return Result<std::vector<DailyCount>>::make(std::move(out));
+    } catch (const std::exception& e) {
+        return Result<std::vector<DailyCount>>::fail(kDbError,
+                                                     std::string("统计每日新增失败：") + e.what());
+    }
+}
+
 } // namespace rf::repo

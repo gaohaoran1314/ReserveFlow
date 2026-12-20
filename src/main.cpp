@@ -524,10 +524,54 @@ void testRepoAndService(Checker& c, const rf::Config& cfg) {
                     std::to_string(page2.data.list.size()) + " total=" +
                     std::to_string(page1.data.total));
 
-        // ---- countActiveReservations：P0 预约表为空 → 0
-        auto active = rr.countActiveReservations(*g, 1);
-        c.check("countActiveReservations 空表返回 0", active.ok() && active.data == 0,
-                active.ok() ? ("count=" + std::to_string(active.data)) : active.msg);
+        // ---- countActiveReservations：**与库内数据无关的差值断言**（P7 加固）
+        //
+        // 旧写法断言「空表返回 0」——只要库里存在任何活跃预约就误报（验收时真撞过一次：
+        // 有演示数据时这项必红）。现在改成「插一条临时单 → +1 → 删掉 → 回到原值」，
+        // 这样无论库里有 0 条还是 100 条活跃预约，结论都成立。
+        {
+            auto before = rr.countActiveReservations(*g, 1);
+
+            // 临时行：status=PENDING_REVIEW 属于"有效预约"，会被计数
+            const std::string tmpNo =
+                "SELFTEST-" + std::to_string(static_cast<long long>(std::time(nullptr))) + "-" +
+                std::to_string(static_cast<long long>(GetTickCount64() % 1000000));
+            bool inserted = false;
+            if (before.ok()) {
+                try {
+                    rf::Stmt ins(*g,
+                             "INSERT INTO `reservation` (reservation_no, user_id, resource_id, "
+                             "start_time, end_time, status, deposit_amount, remark) "
+                             "VALUES (?, 1, 1, '2030-01-01 08:00:00', '2030-01-01 09:00:00', "
+                             "'PENDING_REVIEW', 0.00, '自测临时行（跑完即删）')");
+                    ins.bindStr(tmpNo);
+                    inserted = ins.exec().ok();
+                } catch (...) {
+                    inserted = false;
+                }
+            }
+
+            auto after = rr.countActiveReservations(*g, 1);
+
+            if (inserted) {
+                try {
+                    rf::Stmt del(*g, "DELETE FROM `reservation` WHERE reservation_no = ?");
+                    del.bindStr(tmpNo);
+                    del.exec();
+                } catch (...) {
+                    // 删不掉时下面的 restored 会揭穿，不用额外处理
+                }
+            }
+            auto restored = rr.countActiveReservations(*g, 1);
+
+            const std::string detail =
+                "before=" + std::to_string(before.data) + " after=" + std::to_string(after.data) +
+                " restored=" + std::to_string(restored.data);
+            c.check("countActiveReservations 差值正确（插一条 +1、删掉回原值，与库内数据无关）",
+                    before.ok() && after.ok() && restored.ok() && inserted &&
+                        after.data == before.data + 1 && restored.data == before.data,
+                    detail);
+        }
 
         // ---- listLocations / existsNotDeleted
         auto locs = rr.listLocations(*g);

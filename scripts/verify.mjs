@@ -1384,6 +1384,49 @@ try {
       !!hit && hit.status === 'PENDING',
       `PENDING 共 ${rowsP.length} 条，命中 ${hit ? hit.username + '/' + hit.status : '未找到'}`);
   }
+
+  // ==========================================================================
+  // §32 P8：概览页「近 N 天新增预约趋势」统计接口
+  // ==========================================================================
+  head('32. P8 概览统计接口（GET /admin/stats/daily）');
+  {
+    // 前置：先建一条预约（created_at = 今天），保证统计窗口里至少有一天有数据，
+    // 这样 32.2 的"逐条校验"不是空数组上的空真
+    const prep = await api(
+      'POST',
+      '/reservations',
+      {
+        resourceId: 4,
+        startTime: '2032-05-01T09:00:00',
+        endTime: '2032-05-01T10:00:00',
+        remark: 'P8 统计接口验收用',
+      },
+      { token: userToken }
+    );
+    const prepId = prep.json && prep.json.data ? prep.json.data.id : 0;
+    if (prepId) p1CreatedIds.push(prepId);   // 交给 finally 统一清理
+
+    // ---- 32.1
+    const s1 = await api('GET', '/admin/stats/daily?days=30', { token: adminToken });
+    const items1 = (s1.json && s1.json.data && s1.json.data.items) || null;
+    ok('32.1 GET /admin/stats/daily → code 0 且 items 是数组',
+      s1.json && s1.json.code === 0 && Array.isArray(items1),
+      `code=${s1.json && s1.json.code} days=${s1.json && s1.json.data && s1.json.data.days} items=${Array.isArray(items1) ? items1.length : '非数组'}`);
+
+    // ---- 32.2 每条 date 形如 yyyy-MM-dd 且按升序
+    const dateOk = Array.isArray(items1) && items1.length > 0 &&
+      items1.every((x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x.date)) && Number(x.count) > 0);
+    const ascOk = Array.isArray(items1) &&
+      items1.every((x, i) => i === 0 || String(items1[i - 1].date) < String(x.date));
+    ok('32.2 每条 item 的 date 形如 yyyy-MM-dd、count>0 且日期升序',
+      dateOk && ascOk,
+      `条数=${items1 ? items1.length : 0} 样例=${items1 && items1.length ? items1.map((x) => x.date + ':' + x.count).slice(0, 3).join(' ') : '空'}`);
+
+    // ---- 32.3 普通用户访问 → 403
+    const s3 = await api('GET', '/admin/stats/daily', { token: userToken });
+    ok('32.3 普通用户访问统计接口 → HTTP 403',
+      s3.status === 403, `HTTP ${s3.status} code=${s3.json && s3.json.code}`);
+  }
 } catch (err) {
   ok('验收过程未抛异常', false, String(err && err.message ? err.message : err));
 } finally {

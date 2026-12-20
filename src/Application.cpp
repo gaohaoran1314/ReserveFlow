@@ -363,7 +363,8 @@ bool Application::init(const std::string& configPath, std::string& err) {
                                                           *impl_->pool);
     impl_->creditCtrl = std::make_unique<CreditController>(*impl_->creditService, *impl_->pool);
     impl_->systemCtrl =
-        std::make_unique<SystemController>(*impl_->pool, *impl_->redis, impl_->userRepo);
+        std::make_unique<SystemController>(*impl_->pool, *impl_->redis, impl_->userRepo,
+                                           impl_->reservationRepo);
 
     // ---- 8) 中间件
     impl_->middleware = std::make_unique<AuthMiddleware>(*impl_->jwt, *impl_->redis);
@@ -544,6 +545,12 @@ void Application::registerRoutes() {
     svr.Get("/api/v1/admin/users", mw->protect([sctrl](const httplib::Request& req,
                                                        const AuthContext& ctx) {
         return sctrl->users(req, ctx);
+    }, model::Role::ADMIN));
+
+    // ---- P8：概览页近 N 天新增预约趋势（ADMIN，只读）
+    svr.Get("/api/v1/admin/stats/daily", mw->protect([sctrl](const httplib::Request& req,
+                                                             const AuthContext& ctx) {
+        return sctrl->statsDaily(req, ctx);
     }, model::Role::ADMIN));
 
     // ---- P6：账号审核（ADMIN）。动作式路由而非 PATCH /status：

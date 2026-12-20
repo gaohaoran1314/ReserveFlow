@@ -186,6 +186,29 @@ public:
 
     /** status_log 时间线（detail 接口 timeline 用，**正序**） */
     Result<std::vector<model::StatusLogEntry>> listTimeline(DbConn& db, int64_t reservationId);
+
+    // ========================================================================
+    // P8 增量：概览页「近 N 天新增预约趋势」（只读）
+    // ========================================================================
+
+    /** 一天的计数 */
+    struct DailyCount {
+        std::string date;          ///< yyyy-MM-dd
+        int64_t     count = 0;
+    };
+
+    /**
+     * 按天统计「当日新建的预约单数」。
+     *
+     * 约定：**只返回库里真有数据的日期，缺失的日期不补 0** ——
+     * 补齐（含今天在内的连续 N 天）交给前端做，那里本来就是渲染日历的地方。
+     * 这样 SQL 不需要日历表，C++ 不需要日期运算，两边都不容易出错。
+     *
+     * @param days 统计窗口天数（SQL 里是 `created_at >= 今天 - days`，含今天共 days+1 个自然日）；
+     *             调用方已夹紧到 1..30，前端只展示最近 days 天
+     * @return date 升序；窗口内一单都没有时返回空数组（不是错误）
+     */
+    Result<std::vector<DailyCount>> countCreatedByDay(DbConn& db, int days);
 };
 
 } // namespace rf::repo

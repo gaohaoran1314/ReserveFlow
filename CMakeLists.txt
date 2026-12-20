@@ -308,3 +308,20 @@ endif()
 message(STATUS "ReserveFlow: C++20 / ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 message(STATUS "ReserveFlow: MySQL include=${MYSQL_INCLUDE_DIR}")
 message(STATUS "ReserveFlow: third_party=${RF_THIRD_PARTY}")
+
+# =============================================================================
+# 单元测试：纯函数白盒测试（不连数据库、不起 HTTP 服务）
+#   构建：cmake --build rfbuild --target rf_tests
+#   运行：./rfbuild/rf_tests.exe
+# 只依赖 StateMachine 与 Model/Result 头文件，不链接 MySQL / hiredis / httplib。
+# =============================================================================
+add_executable(rf_tests
+    tests/test_core.cpp
+    src/StateMachine.cpp)
+
+target_include_directories(rf_tests PRIVATE
+    "${RF_ROOT}/src"
+    "${RF_THIRD_PARTY}/nlohmann"
+    "${RF_THIRD_PARTY}/spdlog/include")
+
+target_compile_features(rf_tests PRIVATE cxx_std_20)

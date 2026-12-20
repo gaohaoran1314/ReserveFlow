@@ -25,7 +25,7 @@
   },
   "jwt": {
     "secret": "请替换为任意随机字符串（至少 32 字符）",
-    "ttlSeconds": 28800,
+    "ttlSeconds": 86400,
     "issuer": "reserveflow"
   },
   "log": {

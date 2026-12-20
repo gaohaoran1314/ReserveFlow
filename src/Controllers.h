@@ -169,7 +169,8 @@ private:
 /** 系统探针 */
 class SystemController {
 public:
-    SystemController(DbPool& pool, RedisClient& redis, repo::UserRepo& userRepo);
+    SystemController(DbPool& pool, RedisClient& redis, repo::UserRepo& userRepo,
+                     repo::ReservationRepo& reservationRepo);
     ~SystemController() = default;
     SystemController(const SystemController&)            = delete;
     SystemController& operator=(const SystemController&) = delete;
@@ -190,10 +191,18 @@ public:
      */
     Result<Json> reviewUser(const httplib::Request& req, const AuthContext& ctx, bool approve);
 
+    /**
+     * P8 新增（只读）：GET /admin/stats/daily?days=7 —— 概览页「近 N 天新增预约趋势」。
+     * 只返回**有数据**的日期，连续 N 天的补齐（含今天）由前端做。
+     * @param days 窗口天数，含今天；越界一律夹紧到 1..30（只读展示接口，报错没有收益）
+     */
+    Result<Json> statsDaily(const httplib::Request& req, const AuthContext& ctx);
+
 private:
-    DbPool&          pool_;
-    RedisClient&     redis_;
-    repo::UserRepo&  userRepo_;
+    DbPool&               pool_;
+    RedisClient&          redis_;
+    repo::UserRepo&       userRepo_;
+    repo::ReservationRepo& reservationRepo_;   // P8：概览趋势统计（只读）
 };
 
 /** 预约相关接口（7 个，ARCH-P1 §3.8） */
