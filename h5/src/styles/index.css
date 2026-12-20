@@ -1,0 +1,238 @@
+/* =============================================================================
+   H5 全局样式：移动优先（375 基准），只放重置 + 卡片/网格等少量自定义块，
+   组件样式交给 Vant。
+   ============================================================================= */
+
+:root {
+  --rf-bg: #f7f8fa;
+  --rf-card-bg: #ffffff;
+  --rf-text: #323233;
+  --rf-text-2: #969799;
+  --rf-primary: #1989fa;
+  --rf-danger: #ee0a24;
+  --rf-warning: #ff976a;
+  --rf-success: #07c160;
+  /* 安全区：iPhone 底部小黑条 */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Helvetica,
+    'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--rf-text);
+  background: var(--rf-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 页面容器：底部给 TabBar + 安全区留出空间（van-tabbar 的 placeholder 已撑高，
+   这里只兜底，避免页面内容贴边） */
+.rf-h5 {
+  min-height: 100vh;
+  background: var(--rf-bg);
+}
+
+.rf-page {
+  padding: 12px;
+  padding-bottom: 16px;
+}
+
+.rf-page-flush {
+  padding: 0;
+}
+
+/* ---------------- 卡片 ---------------- */
+.rf-card {
+  background: var(--rf-card-bg);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.rf-card.is-disabled {
+  opacity: 0.55;
+}
+
+.rf-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rf-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rf-card-sub {
+  font-size: 12px;
+  color: var(--rf-text-2);
+  line-height: 1.6;
+}
+
+.rf-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f2f3f5;
+}
+
+.rf-emoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.rf-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rf-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rf-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.rf-muted {
+  color: var(--rf-text-2);
+}
+
+.rf-mono {
+  font-family: Consolas, Monaco, 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-nowrap {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- 吸底操作条 ---------------- */
+.rf-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  background: #fff;
+  border-top: 1px solid #ebedf0;
+}
+
+.rf-bottom-bar .rf-bottom-info {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--rf-text-2);
+  line-height: 1.5;
+}
+
+/* ---------------- 时段网格（T06 用，样式先落地） ---------------- */
+.rf-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.rf-slot-cell {
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ebedf0;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  color: var(--rf-text);
+  user-select: none;
+}
+
+.rf-slot-cell .rf-slot-tip {
+  font-size: 10px;
+  color: var(--rf-text-2);
+  margin-top: 2px;
+}
+
+.rf-slot-cell.is-occupied {
+  background: #f7f8fa;
+  color: #c8c9cc;
+  border-color: #ebedf0;
+}
+
+.rf-slot-cell.is-past {
+  background: #f7f8fa;
+  color: #c8c9cc;
+}
+
+.rf-slot-cell.is-selected {
+  background: #e8f3ff;
+  border-color: var(--rf-primary);
+  color: var(--rf-primary);
+}
+
+.rf-slot-cell.is-edge {
+  border-width: 2px;
+}
+
+/* ---------------- 空态 ---------------- */
+.rf-empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--rf-text-2);
+}
+
+.rf-empty .rf-empty-icon {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.rf-empty .rf-empty-text {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+/* ---------------- 详情弹层里的分组标题 ---------------- */
+.rf-section-title {
+  margin: 14px 0 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--rf-primary);
+  font-size: 13px;
+  font-weight: 600;
+}

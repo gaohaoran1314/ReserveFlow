@@ -1,0 +1,1 @@
+import{D as t}from"./index-CZJSE_uv.js";const n=()=>t.get("/health/deps"),r=()=>t.post("/admin/jobs/maintenance"),o=s=>t.get("/admin/users",{params:s}),p=s=>t.post(`/admin/users/${s}/approve`,{}),c=(s,a)=>t.post(`/admin/users/${s}/reject`,{reason:a||""}),i=(s=7)=>t.get("/admin/stats/daily",{params:{days:s}});export{p as a,n as b,r as c,i as g,o as l,c as r};
